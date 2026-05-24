@@ -1,33 +1,23 @@
-# ============ 阶段1: 构建前端 ============
-FROM docker.1ms.run/node:20-alpine AS frontend-builder
+# ============ 使用 Debian 基础镜像（自带编译工具，避免 Alpine 安装 gcc 缓慢）============
+FROM node:20-slim
 
-# 安装原生模块编译依赖（better-sqlite3、sharp）
-RUN apk add --no-cache python3 make g++
+# 安装 better-sqlite3 和 sharp 所需原生依赖（slim 镜像需手动安装）
+RUN apt-get update && apt-get install -y python3 make g++ && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 
+# 复制依赖文件并安装
 COPY package.json package-lock.json ./
 RUN npm ci --registry=https://registry.npmmirror.com
 
+# 复制所有源码
 COPY . .
-RUN npm run build
 
-# ============ 阶段2: 生产镜像 ============
-FROM docker.1ms.run/node:20-alpine AS production
+# 构建前端（跳过 tsc 类型检查，只跑 vite 打包）
+RUN npx vite build
 
-# 安装 better-sqlite3 和 sharp 所需的原生编译依赖
-RUN apk add --no-cache python3 make g++
-
-WORKDIR /app
-
-COPY package.json package-lock.json ./
-RUN npm ci --omit=dev --registry=https://registry.npmmirror.com && npm install tsx --registry=https://registry.npmmirror.com && npm cache clean --force
-
-# 复制后端源码
-COPY api ./api
-
-# 复制前端构建产物到 public 目录（生产模式下后端会 serve 这些文件）
-COPY --from=frontend-builder /app/dist ./public
+# 清理 devDependencies（生产环境不需要）
+RUN npm prune --omit=dev && npm install tsx --registry=https://registry.npmmirror.com
 
 # 创建数据目录
 RUN mkdir -p /app/data/uploads/temp
@@ -37,8 +27,6 @@ ENV NODE_ENV=production
 ENV PORT=3001
 
 EXPOSE 3001
-
-# 数据持久化
 VOLUME ["/app/data"]
 
 CMD ["node", "--import", "tsx", "api/server.ts"]

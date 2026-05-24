@@ -10,10 +10,8 @@ interface QueueItem {
 
 const queue: QueueItem[] = []
 let activeCount = 0
-const MAX_CONCURRENT = 1
-const RATE_LIMIT_PER_MINUTE = 6
+const RATE_LIMIT_PER_MINUTE = 10
 const requestTimestamps: number[] = []
-let processing = false
 
 function canMakeRequest(): boolean {
   const now = Date.now()
@@ -33,19 +31,7 @@ export function enqueue(clothesId: number, userId: number): void {
   processQueue()
 }
 
-async function processQueue(): Promise<void> {
-  if (processing) return
-  if (queue.length === 0 || activeCount >= MAX_CONCURRENT) return
-  if (!canMakeRequest()) {
-    // 等待限流窗口过去
-    setTimeout(() => processQueue(), 10000)
-    return
-  }
-
-  processing = true
-  const item = queue.shift()
-  if (!item) { processing = false; return }
-
+async function processItem(item: QueueItem): Promise<void> {
   activeCount++
   requestTimestamps.push(Date.now())
 
@@ -94,8 +80,6 @@ async function processQueue(): Promise<void> {
       queue.unshift(item)
       console.log(`[AI Queue] 429 rate limited, retry ${item.retryCount}/5 for clothes ${item.clothesId}, waiting 15s...`)
       setTimeout(() => {
-        activeCount--
-        processing = false
         processQueue()
       }, 15000)
       return
@@ -109,9 +93,23 @@ async function processQueue(): Promise<void> {
     }
   } finally {
     activeCount--
-    processing = false
     // 延迟处理下一个，避免连续请求
     setTimeout(() => processQueue(), 2000)
+  }
+}
+
+function processQueue(): void {
+  // 并发处理队列中所有可处理的项
+  while (queue.length > 0 && canMakeRequest()) {
+    const item = queue.shift()
+    if (item) {
+      processItem(item)
+    }
+  }
+
+  // 如果队列还有项但被限流，等待后重试
+  if (queue.length > 0 && !canMakeRequest()) {
+    setTimeout(() => processQueue(), 10000)
   }
 }
 

@@ -47,7 +47,7 @@ export default function Login() {
           <div className="inline-flex items-center justify-center w-14 h-14 bg-brand rounded-2xl shadow-lg mb-3">
             <Shirt className="w-7 h-7 text-white" />
           </div>
-          <h1 className="font-display text-2xl font-bold text-brand">SmartWardrobe</h1>
+          <h1 className="font-display text-2xl font-bold text-brand">我的智能衣柜</h1>
           <p className="text-sm text-[var(--color-text-secondary)] mt-1">智能衣柜管理</p>
         </div>
 

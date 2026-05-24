@@ -29,3 +29,18 @@ data/
 
 # Environment
 .env
+
+# Deploy scripts (local only)
+deploy-nas.mjs
+deploy.mjs
+build-nas.mjs
+check-nas.mjs
+clean-nas.mjs
+redeploy.mjs
+deploy/
+
+# Sensitive files
+飞牛号.txt
+
+# Trae IDE
+.trae/

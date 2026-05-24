@@ -45,7 +45,7 @@ app.use((error: Error, req: Request, res: Response, next: NextFunction) => {
 
 // 生产模式：服务前端静态文件
 if (process.env.NODE_ENV === 'production') {
-  const frontendPath = path.join(__dirname, '..', 'public')
+  const frontendPath = path.join(__dirname, '..', 'dist')
   app.use(express.static(frontendPath))
   // SPA fallback: 所有非 API/非 uploads 路由返回 index.html
   app.get('*', (req: Request, res: Response, next: NextFunction): void => {
