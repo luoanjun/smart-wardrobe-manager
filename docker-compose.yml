@@ -1,0 +1,16 @@
+services:
+  yiguigo:
+    build: .
+    container_name: yiguigo
+    ports:
+      # 宿主机端口:容器内端口，如需修改外部访问端口改左侧数字
+      - "3001:3001"
+    volumes:
+      - yiguigo-data:/app/data
+    environment:
+      - NODE_ENV=production
+      - PORT=3001
+    restart: unless-stopped
+
+volumes:
+  yiguigo-data:
